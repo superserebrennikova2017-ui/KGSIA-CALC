@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kingdom Guard Helper</title>
+    <style>
+        :root {
+            --gold: #f1c40f; --box: #e67e22; --bg: #0f111a;
+            --card: #1c1f2b; --text: #e0e6ed; --accent: #00d2ff; --red: #ff4d4d; --green: #2ecc71;
+        }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 0; }
+        
+        /* Language Picker */
+        .header-tools { display: flex; justify-content: space-between; align-items: center; background: #1c1f2b; padding: 10px 15px; border-bottom: 1px solid #2d334a; position: relative; }
+        .lang-menu { position: relative; cursor: pointer; }
+        .current-lang { display: flex; align-items: center; gap: 8px; background: #2d334a; padding: 5px 12px; border-radius: 20px; border: 1px solid var(--gold); font-size: 14px; }
+        .lang-dropdown { 
+            position: absolute; top: 110%; right: 0; background: #2d334a; border-radius: 8px; 
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5); display: none; z-index: 1000; overflow: hidden; min-width: 120px;
+        }
+        .lang-dropdown.show { display: block; }
+        .lang-option { padding: 10px 15px; display: flex; align-items: center; gap: 10px; transition: 0.2s; color: white; text-decoration: none; }
+        .lang-option:hover { background: #3d445e; }
+        .flag { font-size: 18px; }
+
+        .tabs { display: flex; background: #1c1f2b; border-bottom: 2px solid #2d334a; }
+        .tab { flex: 1; padding: 15px; text-align: center; cursor: pointer; font-weight: bold; color: #8492a6; }
+        .tab.active { color: var(--gold); border-bottom: 2px solid var(--gold); background: #252a3d; }
+
+        .container { padding: 15px; max-width: 500px; margin: 0 auto; }
+        .card { background: var(--card); border-radius: 12px; padding: 15px; margin-bottom: 15px; border: 1px solid #2d334a; }
+        h2 { margin: 0 0 15px 0; font-size: 15px; color: var(--gold); text-transform: uppercase; text-align: center; }
+        
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        label { display: block; font-size: 11px; color: #8492a6; margin-bottom: 4px; }
+        input { 
+            width: 100%; padding: 12px; background: #0f111a; border: 1px solid #3c4858; 
+            border-radius: 8px; color: white; box-sizing: border-box; outline: none;
+        }
+        .btn-calc { 
+            width: 100%; padding: 15px; background: var(--gold); color: black; border: none; 
+            border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 10px; font-size: 16px;
+        }
+
+        .res-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #2d334a; font-size: 14px; }
+        .val { font-weight: bold; color: var(--accent); }
+        .instr-box { background: #1a2635; border-left: 4px solid var(--accent); padding: 12px; margin-top: 10px; border-radius: 4px; }
+        .instr-title { font-weight: bold; color: var(--gold); margin-bottom: 8px; display: block; }
+        .instr-step { margin-bottom: 6px; font-size: 13px; color: #ced4da; }
+        .need-list { font-size: 13px; color: var(--red); list-style: none; padding: 0; margin: 5px 0; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="header-tools">
+    <div style="font-weight: bold; color: var(--gold);">KG Strategy</div>
+    <div class="lang-menu" onclick="toggleLangMenu()">
+        <div class="current-lang" id="activeLang">
+            <span class="flag">🇷🇺</span> <span>RU</span>
+        </div>
+        <div class="lang-dropdown" id="langDropdown">
+            <div class="lang-option" onclick="setLang('ru', '🇷🇺', 'RU')"><span class="flag">🇷🇺</span> RU</div>
+            <div class="lang-option" onclick="setLang('en', '🇺🇸', 'EN')"><span class="flag">🇺🇸</span> EN</div>
+            <div class="lang-option" onclick="setLang('ko', '🇰🇷', 'KO')"><span class="flag">🇰🇷</span> KO</div>
+        </div>
+    </div>
+</div>
+
+<div class="tabs">
+    <div class="tab active" id="tab1-head" onclick="switchTab(1)">🎯 <span data-key="tab_plan">Планирование</span></div>
+    <div class="tab" id="tab2-head" onclick="switchTab(2)">📦 <span data-key="tab_inv">Инвентарь</span></div>
+</div>
+
+<div class="container">
+    <div id="tab1">
+        <div class="card">
+            <h2 data-key="target_lvl_title">Целевой уровень</h2>
+            <label data-key="target_lvl_label">До какого уровня качаем?</label>
+            <input type="number" id="targetLvl" placeholder="50">
+            <button class="btn-calc" onclick="calculate()" data-key="btn_calc">Рассчитать</button>
+        </div>
+
+        <div id="resultsBlock" style="display: none;">
+            <div class="card">
+                <h2 data-key="max_now_title">Ваш максимум сейчас</h2>
+                <div class="res-row"><span data-key="can_up">Можно поднять:</span> <span id="resCanUp" class="val">0</span></div>
+                <div class="res-row"><span data-key="final_lvl">Итоговый уровень:</span> <span id="resMaxLvl" class="val">0</span></div>
+                <div id="maxInstr" class="instr-box"></div>
+            </div>
+
+            <div class="card" id="targetCard">
+                <h2 data-key="target_goal_title">К желаемой цели</h2>
+                <div id="targetNeed" class="instr-box" style="border-color: var(--red); display: none;">
+                    <span class="instr-title" style="color: var(--red);" data-key="lack_title">Не хватает ресурсов:</span>
+                    <ul id="lackList" class="need-list"></ul>
+                </div>
+                <div id="targetInstr" class="instr-box"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab2" style="display: none;">
+        <div class="card">
+            <h2 data-key="inv_title">Склад (от 5000 уровня)</h2>
+            <div class="grid">
+                <div style="grid-column: span 2;"><label data-key="cur_lvl_label">Текущий уровень (0-100):</label><input type="number" id="curLvl" value="0"></div>
+                <div style="grid-column: span 2;"><label data-key="inv_gold">Золото (Млрд):</label><input type="number" id="invGold" value="0"></div>
+                <div style="grid-column: span 2;"><label data-key="inv_boxes">Всего коробок (шт):</label><input type="number" id="invBoxes" value="0"></div>
+                <div><label data-key="inv_stone">Камень (🪨):</label><input type="number" id="invStone" value="0"></div>
+                <div><label data-key="inv_wood">Дерево (🪵):</label><input type="number" id="invWood" value="0"></div>
+                <div><label data-key="inv_steel">Сталь (⛓️):</label><input type="number" id="invSteel" value="0"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentLang = 'ru';
+
+    const i18n = {
+        ru: {
+            tab_plan: "Планирование", tab_inv: "Инвентарь", target_lvl_title: "Целевой уровень",
+            target_lvl_label: "До какого уровня качаем?", btn_calc: "Рассчитать",
+            max_now_title: "Ваш максимум сейчас", can_up: "Можно поднять:", final_lvl: "Итоговый уровень:",
+            target_goal_title: "К желаемой цели", lack_title: "Не хватает ресурсов:",
+            inv_title: "Склад (от 5000 уровня)", cur_lvl_label: "Текущий уровень (0-100):",
+            inv_gold: "Золото (Млрд):", inv_boxes: "Всего коробок (шт):",
+            inv_stone: "Камень (🪨):", inv_wood: "Дерево (🪵):", inv_steel: "Сталь (⛓️):",
+            instr_do: "Что нужно сделать:", spend_gold: "Потратить золота:", open_boxes: "Открыть коробок на:",
+            res_stone: "Камень", res_wood: "Дерево", res_steel: "Сталь",
+            ex_title: "Сделать обмен и получить:", ex_from_stone: "(из камня)", ex_from_wood: "(из дерева)",
+            lack_gold: "Золото:", lack_boxes: "Коробок:", billion: "млрд", pcs: "шт."
+        },
+        en: {
+            tab_plan: "Planning", tab_inv: "Inventory", target_lvl_title: "Target Level",
+            target_lvl_label: "Level to reach?", btn_calc: "Calculate",
+            max_now_title: "Max Now", can_up: "Can level up:", final_lvl: "Final level:",
+            target_goal_title: "Towards target", lack_title: "Missing resources:",
+            inv_title: "Stock (from lvl 5000)", cur_lvl_label: "Current level (0-100):",
+            inv_gold: "Gold (Bn):", inv_boxes: "Total Boxes (pcs):",
+            inv_stone: "Stone (🪨):", inv_wood: "Wood (🪵):", inv_steel: "Steel (⛓️):",
+            instr_do: "Instructions:", spend_gold: "Spend gold:", open_boxes: "Open boxes for:",
+            res_stone: "Stone", res_wood: "Wood", res_steel: "Steel",
+            ex_title: "Exchange and get:", ex_from_stone: "(from stone)", ex_from_wood: "(from wood)",
+            lack_gold: "Gold:", lack_boxes: "Boxes:", billion: "bn", pcs: "pcs"
+        },
+        ko: {
+            tab_plan: "계획", tab_inv: "인벤토리", target_lvl_title: "목표 레벨",
+            target_lvl_label: "목표 레벨은 얼마인가요?", btn_calc: "계산하기",
+            max_now_title: "현재 최대치", can_up: "레벨업 가능:", final_lvl: "최종 레벨:",
+            target_goal_title: "목표 달성", lack_title: "부족한 자원:",
+            inv_title: "창고 (5000레벨부터)", cur_lvl_label: "현재 레벨 (0-100):",
+            inv_gold: "골드 (10억):", inv_boxes: "총 상자 개수:",
+            inv_stone: "돌 (🪨):", inv_wood: "나무 (🪵):", inv_steel: "철광석 (⛓️):",
+            instr_do: "실행 방법:", spend_gold: "골드 소비:", open_boxes: "상자 열기:",
+            res_stone: "돌", res_wood: "나무", res_steel: "철광석",
+            ex_title: "교환하여 획득:", ex_from_stone: "(돌에서)", ex_from_wood: "(나무에서)",
+            lack_gold: "골드:", lack_boxes: "상자:", billion: "10억", pcs: "개"
+        }
+    };
+
+    function toggleLangMenu() {
+        document.getElementById('langDropdown').classList.toggle('show');
+    }
+
+    function setLang(lang, flag, code) {
+        currentLang = lang;
+        document.getElementById('activeLang').innerHTML = `<span class="flag">${flag}</span> <span>${code}</span>`;
+        updateUI();
+        if (document.getElementById('resultsBlock').style.display === 'block') calculate();
+    }
+
+    function updateUI() {
+        document.querySelectorAll('[data-key]').forEach(el => {
+            const key = el.getAttribute('data-key');
+            el.innerText = i18n[currentLang][key];
+        });
+    }
+
+    window.onclick = function(event) {
+        if (!event.target.closest('.lang-menu')) {
+            document.getElementById('langDropdown').classList.remove('show');
+        }
+    }
+
+    function switchTab(n) {
+        document.getElementById('tab1').style.display = n===1?'block':'none';
+        document.getElementById('tab2').style.display = n===2?'block':'none';
+        document.getElementById('tab1-head').className = 'tab'+(n===1?' active':'');
+        document.getElementById('tab2-head').className = 'tab'+(n===2?' active':'');
+    }
+
+    function calculate() {
+        const curLvl = parseInt(document.getElementById('curLvl').value) || 0;
+        const targetLvl = parseInt(document.getElementById('targetLvl').value) || 0;
+        const inv = {
+            gold: parseFloat(document.getElementById('invGold').value) || 0,
+            boxes: parseInt(document.getElementById('invBoxes').value) || 0,
+            stone: parseInt(document.getElementById('invStone').value) || 0,
+            wood: parseInt(document.getElementById('invWood').value) || 0,
+            steel: parseInt(document.getElementById('invSteel').value) || 0
+        };
+
+        const maxData = runSim(curLvl, inv, null);
+        document.getElementById('resCanUp').innerText = "+" + maxData.canUp;
+        document.getElementById('resMaxLvl').innerText = curLvl + maxData.canUp;
+        document.getElementById('maxInstr').innerHTML = renderInstr(maxData);
+
+        if (targetLvl > curLvl) {
+            document.getElementById('targetCard').style.display = 'block';
+            const targetData = runSim(curLvl, inv, targetLvl - curLvl);
+            let lackHtml = "";
+            const t = i18n[currentLang];
+            if (targetData.lackGold > 0) lackHtml += `<li>• ${t.lack_gold} ${targetData.lackGold.toFixed(1)} ${t.billion}</li>`;
+            if (targetData.lackBoxes > 0) lackHtml += `<li>• ${t.lack_boxes} ${targetData.lackBoxes} ${t.pcs}</li>`;
+            
+            if (lackHtml) {
+                document.getElementById('targetNeed').style.display = 'block';
+                document.getElementById('lackList').innerHTML = lackHtml;
+            } else {
+                document.getElementById('targetNeed').style.display = 'none';
+            }
+            document.getElementById('targetInstr').innerHTML = renderInstr(targetData);
+        } else {
+            document.getElementById('targetCard').style.display = 'none';
+        }
+        document.getElementById('resultsBlock').style.display = 'block';
+    }
+
+    function runSim(startLvl, inv, forceUp) {
+        let res = { stone: inv.stone, wood: inv.wood, steel: inv.steel, gold: inv.gold, boxes: inv.boxes };
+        let stats = { canUp: 0, bStone: 0, bWood: 0, bSteel: 0, goldSpent: 0, resWoodFromExchange: 0, resSteelFromExchange: 0 };
+        let targetLimit = forceUp !== null ? forceUp : 10000;
+
+        for (let i = 0; i < targetLimit; i++) {
+            let nS = 1260, nW = 340, nSt = 130;
+            if (res.gold < 3 && forceUp === null) break;
+            res.gold -= 3; stats.goldSpent += 3;
+
+            // Steel Logic
+            let sFromInv = Math.min(res.steel, nSt); res.steel -= sFromInv; nSt -= sFromInv;
+            if (nSt > 0) {
+                let canEx = Math.floor(res.wood / 4);
+                let needEx = Math.min(canEx, nSt);
+                if (needEx > 0) { res.wood -= (needEx * 4); stats.resSteelFromExchange += needEx; nSt -= needEx; }
+            }
+            if (nSt > 0) {
+                let b = Math.ceil(nSt / 1);
+                if (res.boxes >= b || forceUp !== null) { res.boxes -= b; stats.bSteel += b; nSt = 0; } else break;
+            }
+
+            // Wood Logic
+            let wFromInv = Math.min(res.wood, nW); res.wood -= wFromInv; nW -= wFromInv;
+            if (nW > 0) {
+                let canEx = Math.floor(res.stone / 5);
+                let needEx = Math.min(canEx, nW);
+                if (needEx > 0) { res.stone -= (needEx * 5); stats.resWoodFromExchange += needEx; nW -= needEx; }
+            }
+            if (nW > 0) {
+                let b = Math.ceil(nW / 4);
+                if (res.boxes >= b || forceUp !== null) { res.boxes -= b; stats.bWood += b; nW = 0; } else break;
+            }
+
+            // Stone Logic
+            let stFromInv = Math.min(res.stone, nS); res.stone -= stFromInv; nS -= stFromInv;
+            if (nS > 0) {
+                let b = Math.ceil(nS / 20);
+                if (res.boxes >= b || forceUp !== null) { res.boxes -= b; stats.bStone += b; nS = 0; } else break;
+            }
+            stats.canUp++;
+        }
+        return { ...stats, lackGold: Math.max(0, (forceUp * 3) - inv.gold), lackBoxes: Math.max(0, -res.boxes) };
+    }
+
+    function renderInstr(d) {
+        const t = i18n[currentLang];
+        let h = `<span class="instr-title">${t.instr_do}</span>`;
+        h += `<div class="instr-step">💰 ${t.spend_gold} <b>${d.goldSpent.toFixed(1)} ${t.billion}</b></div>`;
+        
+        if (d.bSteel > 0 || d.bWood > 0 || d.bStone > 0) {
+            h += `<div class="instr-step">📦 <b>${t.open_boxes}</b></div>`;
+            if (d.bSteel > 0) h += `<div class="instr-step">  • ${t.res_steel}: <b>${d.bSteel}</b> ${t.pcs}</div>`;
+            if (d.bWood > 0) h += `<div class="instr-step">  • ${t.res_wood}: <b>${d.bWood}</b> ${t.pcs}</div>`;
+            if (d.bStone > 0) h += `<div class="instr-step">  • ${t.res_stone}: <b>${d.bStone}</b> ${t.pcs}</div>`;
+        }
+        
+        if (d.resWoodFromExchange > 0 || d.resSteelFromExchange > 0) {
+            h += `<div class="instr-step">🔄 <b>${t.ex_title}</b></div>`;
+            if (d.resWoodFromExchange > 0) h += `<div class="instr-step">  • ${t.res_wood}: <b>${d.resWoodFromExchange}</b> ${t.pcs} <small>${t.ex_from_stone}</small></div>`;
+            if (d.resSteelFromExchange > 0) h += `<div class="instr-step">  • ${t.res_steel}: <b>${d.resSteelFromExchange}</b> ${t.pcs} <small>${t.ex_from_wood}</small></div>`;
+        }
+        return h;
+    }
+</script>
+</body>
+</html>
